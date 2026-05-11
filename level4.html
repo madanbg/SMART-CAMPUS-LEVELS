@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Level 4 — Smart Food Donation Recovery</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0f0a;
+    --surface: #111911;
+    --card: #141e14;
+    --border: #1e3320;
+    --accent: #39ff7a;
+    --accent2: #00e5a0;
+    --warn: #ff6b35;
+    --text: #d4f0d4;
+    --muted: #5a7a5a;
+    --node-bg: #0d1f0d;
+    --deleted: #ff3b3b;
+    --highlight: #ffe066;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Animated grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(57,255,122,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(57,255,122,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 40px 20px 80px;
+  }
+
+  /* Header */
+  .header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 10px;
+    animation: fadeDown 0.6s ease both;
+  }
+
+  .level-badge {
+    background: var(--accent);
+    color: #000;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    padding: 4px 12px;
+    border-radius: 2px;
+  }
+
+  .status-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 10px var(--accent);
+    animation: pulse 1.5s infinite;
+  }
+
+  @keyframes pulse {
+    0%,100% { opacity: 1; box-shadow: 0 0 10px var(--accent); }
+    50% { opacity: 0.4; box-shadow: 0 0 3px var(--accent); }
+  }
+
+  h1 {
+    font-size: clamp(26px, 5vw, 42px);
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -1px;
+    animation: fadeDown 0.6s 0.1s ease both;
+  }
+
+  h1 span { color: var(--accent); }
+
+  .subtitle {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 8px;
+    letter-spacing: 1px;
+    animation: fadeDown 0.6s 0.2s ease both;
+  }
+
+  /* Alert banner */
+  .alert {
+    margin: 30px 0;
+    border: 1px solid var(--warn);
+    border-left: 4px solid var(--warn);
+    background: rgba(255,107,53,0.06);
+    padding: 16px 20px;
+    border-radius: 4px;
+    animation: fadeDown 0.6s 0.3s ease both;
+  }
+  .alert-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--warn);
+    letter-spacing: 2px;
+    margin-bottom: 6px;
+  }
+  .alert p {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: #ffb08a;
+    line-height: 1.7;
+  }
+
+  /* Section card */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 28px;
+    margin-bottom: 24px;
+    animation: fadeUp 0.5s ease both;
+  }
+
+  .card-title {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 3px;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .card-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* Linked List Visual */
+  .ll-visual {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0;
+    margin: 16px 0;
+    min-height: 80px;
+  }
+
+  .node {
+    display: flex;
+    align-items: center;
+    animation: nodeAppear 0.4s ease both;
+  }
+
+  @keyframes nodeAppear {
+    from { opacity: 0; transform: scale(0.7) translateY(10px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+  }
+
+  .node-box {
+    background: var(--node-bg);
+    border: 2px solid var(--accent);
+    border-radius: 6px;
+    padding: 12px 18px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--accent);
+    text-align: center;
+    min-width: 70px;
+    position: relative;
+    transition: all 0.3s;
+  }
+
+  .node-box .node-label {
+    font-size: 9px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    margin-bottom: 4px;
+    display: block;
+  }
+
+  .node-box.deleted {
+    border-color: var(--deleted);
+    color: var(--deleted);
+    background: rgba(255,59,59,0.08);
+    text-decoration: line-through;
+    animation: shake 0.4s ease;
+  }
+
+  .node-box.inserted {
+    border-color: var(--highlight);
+    color: var(--highlight);
+    background: rgba(255,224,102,0.06);
+  }
+
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    25% { transform: translateX(-5px); }
+    75% { transform: translateX(5px); }
+  }
+
+  .arrow {
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--muted);
+    padding: 0 8px;
+    font-size: 20px;
+    font-weight: 700;
+  }
+
+  .null-box {
+    border: 2px dashed var(--muted);
+    border-radius: 6px;
+    padding: 12px 14px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  /* Steps */
+  .steps { display: flex; flex-direction: column; gap: 16px; }
+
+  .step {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+    animation: fadeUp 0.4s ease both;
+  }
+
+  .step-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 18px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .step-num {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .step-num.insert { background: rgba(255,224,102,0.15); color: var(--highlight); border: 1px solid var(--highlight); }
+  .step-num.delete { background: rgba(255,59,59,0.12); color: var(--deleted); border: 1px solid var(--deleted); }
+  .step-num.display { background: rgba(57,255,122,0.1); color: var(--accent); border: 1px solid var(--accent); }
+
+  .step-op {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .step-op.insert { color: var(--highlight); }
+  .step-op.delete { color: var(--deleted); }
+  .step-op.display { color: var(--accent); }
+
+  .step-desc { font-size: 13px; color: var(--muted); margin-left: auto; font-family: 'JetBrains Mono', monospace; }
+
+  .step-body {
+    padding: 16px 18px;
+    background: var(--card);
+  }
+
+  /* Result highlight */
+  .result-box {
+    margin-top: 28px;
+    border: 2px solid var(--accent);
+    border-radius: 8px;
+    padding: 24px 28px;
+    background: rgba(57,255,122,0.04);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+    animation: fadeUp 0.5s 0.4s ease both;
+  }
+
+  .result-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 2px;
+    margin-bottom: 6px;
+  }
+
+  .result-value {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 32px;
+    font-weight: 700;
+    color: var(--deleted);
+    letter-spacing: 2px;
+  }
+
+  .phone-extract {
+    background: rgba(255,59,59,0.08);
+    border: 1px dashed var(--deleted);
+    border-radius: 6px;
+    padding: 12px 20px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--deleted);
+  }
+
+  .final-sequence {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 15px;
+    color: var(--accent);
+    letter-spacing: 1px;
+  }
+
+  /* nav buttons */
+  .nav-row {
+    display: flex;
+    gap: 12px;
+    margin-top: 32px;
+    animation: fadeUp 0.5s 0.5s ease both;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 24px;
+    border-radius: 4px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s;
+    letter-spacing: 1px;
+  }
+  .btn-primary { background: var(--accent); color: #000; }
+  .btn-primary:hover { background: var(--accent2); transform: translateY(-2px); }
+  .btn-outline { background: transparent; color: var(--text); border: 1px solid var(--border); }
+  .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+
+  @keyframes fadeDown {
+    from { opacity: 0; transform: translateY(-16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .tag {
+    display: inline-block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 3px;
+    letter-spacing: 1px;
+  }
+  .tag-insert { background: rgba(255,224,102,0.12); color: var(--highlight); border: 1px solid rgba(255,224,102,0.3); }
+  .tag-delete { background: rgba(255,59,59,0.12); color: var(--deleted); border: 1px solid rgba(255,59,59,0.3); }
+
+  .divider { height: 1px; background: var(--border); margin: 20px 0; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+  }
+  th {
+    text-align: left;
+    padding: 10px 14px;
+    background: var(--surface);
+    color: var(--muted);
+    font-size: 11px;
+    letter-spacing: 1px;
+    border-bottom: 1px solid var(--border);
+  }
+  td {
+    padding: 10px 14px;
+    border-bottom: 1px solid rgba(30,51,32,0.5);
+    color: var(--text);
+  }
+  tr:last-child td { border-bottom: none; }
+  tr.deleted-row td { color: var(--deleted); background: rgba(255,59,59,0.04); }
+
+  .breadcrumb {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 28px;
+    animation: fadeDown 0.5s ease both;
+  }
+  .breadcrumb a { color: var(--accent); text-decoration: none; }
+  .breadcrumb span { color: var(--border); }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="breadcrumb">
+    <span>SMART CAMPUS RECOVERY</span>
+    <span>/</span>
+    <a href="level5.html">LEVEL 5 →</a>
+  </div>
+
+  <div class="header">
+    <div class="status-dot"></div>
+    <div class="level-badge">LEVEL 04</div>
+  </div>
+
+  <h1>Smart Food Donation<br><span>Record Recovery</span></h1>
+  <div class="subtitle">// SINGLY LINKED LIST MECHANISM · MANUAL RECONSTRUCTION</div>
+
+  <div class="alert">
+    <div class="alert-label">⚠ EMERGENCY CONSOLE ALERT</div>
+    <p>Food donation tracking instability detected.<br>
+    Manual linked structure recovery required.<br>
+    Process donation record operations and restore the correct distribution sequence.</p>
+  </div>
+
+  <!-- Initial State -->
+  <div class="card" style="animation-delay:0.1s">
+    <div class="card-title">Initial Donation Records</div>
+    <div class="ll-visual">
+      <div class="node">
+        <div class="node-box"><span class="node-label">HEAD</span>D15</div>
+        <div class="arrow">→</div>
+      </div>
+      <div class="node">
+        <div class="node-box">D27</div>
+        <div class="arrow">→</div>
+      </div>
+      <div class="node">
+        <div class="node-box">D83</div>
+        <div class="arrow">→</div>
+      </div>
+      <div class="null-box">NULL</div>
+    </div>
+    <div style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--muted);margin-top:8px;">
+      3 nodes · D15 → D27 → D83 → NULL
+    </div>
+  </div>
+
+  <!-- Operations -->
+  <div class="card" style="animation-delay:0.2s">
+    <div class="card-title">Operations Performed</div>
+    <div class="steps">
+
+      <!-- Step 1 -->
+      <div class="step">
+        <div class="step-header">
+          <div class="step-num insert">1</div>
+          <div class="step-op insert">INSERT D41</div>
+          <div class="step-desc">append to tail</div>
+        </div>
+        <div class="step-body">
+          <div style="font-size:13px;color:var(--muted);margin-bottom:12px;">D41 is added at the end of the list. D83's next pointer now points to D41.</div>
+          <div class="ll-visual">
+            <div class="node"><div class="node-box"><span class="node-label">HEAD</span>D15</div><div class="arrow">→</div></div>
+            <div class="node"><div class="node-box">D27</div><div class="arrow">→</div></div>
+            <div class="node"><div class="node-box">D83</div><div class="arrow">→</div></div>
+            <div class="node"><div class="node-box inserted">D41 <span style="font-size:9px;display:block;color:#ffe066aa">NEW</span></div><div class="arrow">→</div></div>
+            <div class="null-box">NULL</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 2 -->
+      <div class="step">
+        <div class="step-header">
+          <div class="step-num delete">2</div>
+          <div class="step-op delete">DELETE D27</div>
+          <div class="step-desc">reconnect pointers</div>
+        </div>
+        <div class="step-body">
+          <div style="font-size:13px;color:var(--muted);margin-bottom:12px;">D27 is removed. D15's next pointer skips D27 and now points directly to D83.</div>
+          <div class="ll-visual">
+            <div class="node"><div class="node-box"><span class="node-label">HEAD</span>D15</div><div class="arrow">→</div></div>
+            <div class="node"><div class="node-box deleted">D27 <span style="font-size:9px;display:block">DELETED</span></div><div class="arrow" style="color:var(--deleted)">✕</div></div>
+            <div class="node"><div class="node-box">D83</div><div class="arrow">→</div></div>
+            <div class="node"><div class="node-box inserted">D41</div><div class="arrow">→</div></div>
+            <div class="null-box">NULL</div>
+          </div>
+          <div style="margin-top:12px;font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--accent);">
+            After deletion: D15 → D83 → D41 → NULL
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 3 -->
+      <div class="step">
+        <div class="step-header">
+          <div class="step-num insert">3</div>
+          <div class="step-op insert">INSERT D56</div>
+          <div class="step-desc">append to tail</div>
+        </div>
+        <div class="step-body">
+          <div style="font-size:13px;color:var(--muted);margin-bottom:12px;">D56 is added at the end. D41's next pointer now points to D56.</div>
+          <div class="ll-visual">
+            <div class="node"><div class="node-box"><span class="node-label">HEAD</span>D15</div><div class="arrow">→</div></div>
+            <div class="node"><div class="node-box">D83</div><div class="arrow">→</div></div>
+            <div class="node"><div class="node-box inserted">D41</div><div class="arrow">→</div></div>
+            <div class="node"><div class="node-box inserted">D56 <span style="font-size:9px;display:block;color:#ffe066aa">NEW</span></div><div class="arrow">→</div></div>
+            <div class="null-box">NULL</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 4 DISPLAY -->
+      <div class="step">
+        <div class="step-header">
+          <div class="step-num display">4</div>
+          <div class="step-op display">DISPLAY</div>
+          <div class="step-desc">final traversal</div>
+        </div>
+        <div class="step-body">
+          <table>
+            <thead>
+              <tr><th>#</th><th>NODE</th><th>NEXT →</th><th>STATUS</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>1</td><td style="color:var(--accent);font-weight:700;">D15</td><td>D83</td><td><span class="tag tag-insert">HEAD</span></td></tr>
+              <tr class="deleted-row"><td>—</td><td>D27</td><td>—</td><td><span class="tag tag-delete">DELETED</span></td></tr>
+              <tr><td>2</td><td style="color:var(--accent);">D83</td><td>D41</td><td>active</td></tr>
+              <tr><td>3</td><td style="color:var(--highlight);">D41</td><td>D56</td><td><span class="tag tag-insert">INSERTED</span></td></tr>
+              <tr><td>4</td><td style="color:var(--highlight);">D56</td><td>NULL</td><td><span class="tag tag-insert">TAIL</span></td></tr>
+            </tbody>
+          </table>
+          <div class="divider"></div>
+          <div class="final-sequence">D15 → D83 → D41 → D56 → NULL</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Result -->
+  <div class="result-box">
+    <div>
+      <div class="result-label">DELETED NODE (PHONE DIGITS)</div>
+      <div class="result-value">D27</div>
+      <div style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--muted);margin-top:6px;">Digits extracted → <span style="color:var(--deleted);">27</span></div>
+    </div>
+    <div class="phone-extract">
+      📞 Phone Number Contribution<br>
+      <span style="font-size:18px;letter-spacing:2px;">XXXXXXXX , _ , <strong style="color:#fff;">27</strong></span>
+    </div>
+  </div>
+
+  <div class="nav-row">
+    <a href="level5.html" class="btn btn-primary">→ PROCEED TO LEVEL 5</a>
+    <a href="#" onclick="window.history.back()" class="btn btn-outline">← BACK</a>
+  </div>
+
+</div>
+</body>
+</html>
